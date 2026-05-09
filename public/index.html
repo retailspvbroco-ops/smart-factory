@@ -1,0 +1,2540 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Factory — Manajemen Produksi</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f5f7fa;--bg2:#ffffff;--bg3:#f0f2f5;--bg4:#e8eaee;
+  --border:#d0d5dd;--border2:#b0b7c4;
+  --txt:#1a1d23;--txt2:#4a5060;--txt3:#7a8294;
+  --blue:#2563eb;--blue2:#1d4ed8;--blue-bg:#eff6ff;
+  --green:#16a34a;--green-bg:#f0fdf4;
+  --amber:#d97706;--amber-bg:#fffbeb;
+  --red:#dc2626;--red-bg:#fef2f2;
+  --teal:#0d9488;--teal-bg:#f0fdfa;
+  --purple:#7c3aed;--purple-bg:#f5f3ff;
+  --radius:10px;--radius-lg:16px;
+  --shadow:0 4px 24px rgba(0,0,0,0.08);
+}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:'Inter','DM Sans',sans-serif;font-size:15px;line-height:1.7;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+input,select,textarea{font-family:inherit;outline:none}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* LAYOUT */
+#app{display:flex;min-height:100vh}
+#sidebar{width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100;transition:.3s}
+#main{flex:1;margin-left:240px;display:flex;flex-direction:column;min-height:100vh}
+#topbar{height:60px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:50}
+#content{padding:24px;flex:1}
+
+/* SIDEBAR */
+.logo{padding:20px;border-bottom:1px solid var(--border)}
+.logo-mark{display:flex;align-items:center;gap:10px}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--blue),var(--teal));border-radius:10px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:20px;height:20px;fill:white}
+.logo-title{font-size:15px;font-weight:600;color:var(--txt)}
+.logo-sub{font-size:11px;color:var(--txt3)}
+.nav-section{padding:12px 12px 4px;font-size:10px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:1px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;margin:2px 12px;border-radius:var(--radius);cursor:pointer;color:var(--txt2);transition:.15s;font-size:13px;font-weight:400}
+.nav-item:hover{background:var(--bg3);color:var(--txt)}
+.nav-item.active{background:var(--blue-bg);color:var(--blue);font-weight:500}
+.nav-item svg{width:16px;height:16px;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--red);color:white;font-size:10px;font-weight:600;padding:2px 6px;border-radius:20px}
+.sidebar-bottom{margin-top:auto;padding:16px;border-top:1px solid var(--border)}
+.user-card{display:flex;align-items:center;gap:10px}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--purple),var(--blue));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.user-name{font-size:13px;font-weight:500}
+.user-role{font-size:11px;color:var(--txt3)}
+
+/* TOPBAR */
+.topbar-title{font-size:15px;font-weight:600}
+.topbar-date{font-size:12px;color:var(--txt3);font-family:'DM Mono',monospace}
+.topbar-credit{font-size:11px;color:var(--txt3);margin-top:2px;letter-spacing:.2px}
+.topbar-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:500;transition:.15s;cursor:pointer;border:none}
+.btn-primary{background:var(--blue);color:white}
+.btn-primary:hover{background:var(--blue2)}
+.btn-ghost{background:transparent;color:var(--txt2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg3);color:var(--txt)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid rgba(240,75,75,.3)}
+.btn-danger:hover{background:rgba(240,75,75,.2)}
+.btn-success{background:var(--green-bg);color:var(--green);border:1px solid rgba(62,207,142,.3)}
+.btn sm{padding:5px 10px;font-size:12px}
+
+/* STATUS BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.3px}
+.badge-aman{background:var(--green-bg);color:var(--green);border:1px solid rgba(62,207,142,.3)}
+.badge-waspada{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+.badge-bahaya{background:var(--red-bg);color:var(--red);border:1px solid rgba(240,75,75,.3)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.kpi-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;right:0;width:80px;height:80px;border-radius:50%;opacity:.07;transform:translate(20px,-20px)}
+.kpi-blue::before{background:var(--blue)}
+.kpi-green::before{background:var(--green)}
+.kpi-amber::before{background:var(--amber)}
+.kpi-red::before{background:var(--red)}
+.kpi-label{font-size:11px;color:var(--txt3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.kpi-value{font-size:28px;font-weight:600;line-height:1;margin-bottom:4px;font-family:'DM Mono',monospace}
+.kpi-sub{font-size:12px;color:var(--txt3)}
+.kpi-icon{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center}
+.kpi-blue .kpi-icon{background:var(--blue-bg);color:var(--blue)}
+.kpi-green .kpi-icon{background:var(--green-bg);color:var(--green)}
+.kpi-amber .kpi-icon{background:var(--amber-bg);color:var(--amber)}
+.kpi-red .kpi-icon{background:var(--red-bg);color:var(--red)}
+
+/* PANEL */
+.panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.panel-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.panel-title{font-size:14px;font-weight:600}
+.panel-body{padding:20px}
+.panel-sub{font-size:12px;color:var(--txt3)}
+
+/* GRID LAYOUT */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.col-span-2{grid-column:span 2}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:11px;font-weight:600;color:var(--txt3);text-transform:uppercase;letter-spacing:.6px;padding:10px 16px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+.tbl td{padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--bg3)}
+.tbl .num{font-family:'DM Mono',monospace;font-size:13px;text-align:right}
+.tbl th.num{text-align:right}
+
+/* PRODUCT INDICATOR */
+.prod-badge{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.mortar{background:var(--blue)}
+.aac{background:var(--teal)}
+
+/* PROGRESS BAR */
+.progress-wrap{height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.progress-bar{height:100%;border-radius:3px;transition:width .3s}
+.prog-green{background:var(--green)}
+.prog-amber{background:var(--amber)}
+.prog-red{background:var(--red)}
+.prog-blue{background:var(--blue)}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:4px;margin-bottom:20px;border:1px solid var(--border)}
+.tab{padding:8px 16px;border-radius:7px;cursor:pointer;font-size:13px;font-weight:400;color:var(--txt2);transition:.15s;border:none;background:transparent;font-family:inherit}
+.tab.active{background:var(--bg2);color:var(--txt);font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tab:hover:not(.active){color:var(--txt);background:var(--bg3)}
+
+/* FORM */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:12px;font-weight:500;color:var(--txt2);margin-bottom:6px}
+.form-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--txt);font-size:13px;transition:.15s;font-family:inherit}
+.form-input:focus{border-color:var(--blue);background:var(--bg4)}
+.form-input::placeholder{color:var(--txt3)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* ALERT */
+.alert{padding:12px 16px;border-radius:10px;font-size:13px;margin-bottom:12px;display:flex;align-items:flex-start;gap:10px}
+.alert-info{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(79,142,247,.3)}
+.alert-danger{background:var(--red-bg);color:var(--red);border:1px solid rgba(240,75,75,.3)}
+.alert-success{background:var(--green-bg);color:var(--green);border:1px solid rgba(62,207,142,.3)}
+.alert-warning{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+
+/* ANOMALY CARD */
+.anomaly-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.anomaly-item:last-child{border-bottom:none}
+
+/* AI REPORT */
+.ai-bubble{background:linear-gradient(135deg,var(--purple-bg),var(--blue-bg));border:1px solid rgba(124,58,237,.15);border-radius:var(--radius-lg);padding:20px;position:relative;overflow:hidden}
+.ai-header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.ai-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--purple),var(--blue));border-radius:10px;display:flex;align-items:center;justify-content:center}
+.ai-text{font-size:13px;color:var(--txt);line-height:1.8;white-space:pre-wrap}
+.ai-loading{display:flex;gap:4px;align-items:center;color:var(--txt3);font-size:13px}
+.ai-dot{width:6px;height:6px;border-radius:50%;background:var(--purple);animation:pulse 1.2s infinite}
+.ai-dot:nth-child(2){animation-delay:.2s}
+.ai-dot:nth-child(3){animation-delay:.4s}
+@keyframes pulse{0%,80%,100%{transform:scale(0);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* FORECAST CHART */
+.forecast-product{padding:12px 0;border-bottom:1px solid var(--border)}
+.forecast-product:last-child{border-bottom:none}
+.forecast-bar-wrap{display:flex;align-items:center;gap:8px;margin-top:4px}
+.forecast-label{font-size:11px;color:var(--txt3);width:24px;text-align:right}
+.forecast-bar-outer{flex:1;height:24px;background:var(--bg4);border-radius:6px;overflow:hidden;position:relative}
+.forecast-bar-inner{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:8px;font-size:11px;font-weight:600;transition:width .5s ease}
+.forecast-val{font-size:11px;color:var(--txt3);width:50px;text-align:right;font-family:'DM Mono',monospace}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:500;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);width:520px;max-width:90vw;box-shadow:var(--shadow);max-height:90vh;overflow:auto}
+.modal-header{padding:20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:15px;font-weight:600}
+.modal-body{padding:20px}
+.modal-footer{padding:16px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.modal-close{background:none;border:none;cursor:pointer;color:var(--txt3);font-size:20px;line-height:1;padding:0}
+.modal-close:hover{color:var(--txt)}
+
+/* TOAST */
+#toast-container{position:fixed;bottom:24px;right:24px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-size:13px;max-width:320px;animation:slideIn .3s ease;box-shadow:var(--shadow)}
+.toast-success{border-left:3px solid var(--green)}
+.toast-error{border-left:3px solid var(--red)}
+.toast-info{border-left:3px solid var(--blue)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* PAGE SECTIONS */
+.page{display:none}
+.page.active{display:block}
+
+/* TASK CHECK */
+.task-item{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:var(--bg3);margin-bottom:8px;cursor:pointer;transition:.15s}
+.task-item:hover{background:var(--bg4)}
+.task-check{width:20px;height:20px;border:2px solid var(--border2);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s}
+.task-check.done{background:var(--green);border-color:var(--green)}
+.task-text{font-size:13px;flex:1}
+.task-text.done{text-decoration:line-through;color:var(--txt3)}
+
+/* LOADING */
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* CHIP */
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;font-size:11px;font-weight:500;background:var(--bg3);color:var(--txt2);border:1px solid var(--border)}
+
+/* DIVIDER */
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:48px 24px;color:var(--txt3)}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:.5}
+
+/* DROP ZONE */
+.drop-zone{border:2px dashed var(--border2);border-radius:var(--radius-lg);padding:32px;text-align:center;cursor:pointer;transition:.15s;color:var(--txt3)}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--blue);background:var(--blue-bg);color:var(--blue)}
+
+/* RESPONSIVE */
+@media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){#sidebar{transform:translateX(-100%)}#main{margin-left:0}.grid-2{grid-template-columns:1fr}}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999}
+.login-card{width:380px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:40px;box-shadow:var(--shadow)}
+.login-logo{text-align:center;margin-bottom:32px}
+.login-brand{font-size:22px;font-weight:600;margin-bottom:4px;color:var(--txt)}
+.login-tagline{font-size:13px;color:var(--txt3)}
+.login-icon{width:64px;height:64px;background:linear-gradient(135deg,var(--blue),var(--teal));border-radius:18px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+      </div>
+      <div class="login-brand">Smart Factory</div>
+      <div class="login-tagline">Sistem Manajemen Produksi & Stok</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input class="form-input" id="login-user" type="text" placeholder="Masukkan username" value="admin"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="login-pass" type="password" placeholder="Masukkan password" value="admin123"/>
+    </div>
+    <div id="login-err" style="color:var(--red);font-size:12px;margin-bottom:12px;display:none"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px" onclick="doLogin()">
+      Masuk
+    </button>
+    <div style="margin-top:16px;text-align:center;font-size:12px;color:var(--txt3)">
+      Demo: admin / admin123
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none">
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+        </div>
+        <div>
+          <div class="logo-title">Smart Factory</div>
+          <div class="logo-sub">v2.0 Pro</div>
+        </div>
+      </div>
+    </div>
+    <div style="overflow-y:auto;flex:1">
+      <div class="nav-section">Utama</div>
+      <div class="nav-item active" onclick="showPage('dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('stok')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        Kontrol Stok
+        <span class="nav-badge" id="nav-badge-anomali">0</span>
+      </div>
+      <div class="nav-item" onclick="showPage('produksi')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Produksi
+      </div>
+      <div class="nav-section">Analitik</div>
+      <div class="nav-item" onclick="showPage('forecast')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Forecast Order
+      </div>
+      <div class="nav-item" onclick="showPage('reporting')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Laporan & Historis
+      </div>
+      <div class="nav-item" onclick="showPage('ai')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a5 5 0 0 1 5 5c0 2.76-2.24 5-5 5s-5-2.24-5-5 2.24-5 5-5zM12 14c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+        AI Advisor
+      </div>
+      <div class="nav-section">Pengaturan</div>
+      <div class="nav-item" data-page="import" onclick="showPage('import')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Import Data
+      </div>
+      <div class="nav-item" data-page="settings" onclick="showPage('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v2"/><path d="M12 19v2"/><path d="M4.22 4.22l1.42 1.42"/><path d="M18.36 18.36l1.42 1.42"/><path d="M1 12h2"/><path d="M21 12h2"/><path d="M4.22 19.78l1.42-1.42"/><path d="M18.36 5.64l1.42-1.42"/><circle cx="12" cy="12" r="5"/></svg>
+        Pengaturan
+      </div>
+      <div class="nav-item" data-page="master" onclick="showPage('master')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        Master Produk
+      </div>
+      <div class="nav-section">Operasional</div>
+      <div class="nav-item" data-page="sales" onclick="showPage('sales')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        Sales Orders
+      </div>
+      <div class="nav-item" data-page="kemasan" onclick="showPage('kemasan')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        Packaging
+      </div>
+      <div class="nav-item" data-page="activity" onclick="showPage('activity')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Aktivitas Log
+      </div>
+      <div class="nav-item" data-page="users" onclick="showPage('users')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Manajemen User
+      </div>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="user-card">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div>
+          <div class="user-name" id="sidebar-user">Admin</div>
+          <div class="user-role" id="sidebar-role">Administrator</div>
+        </div>
+        <button style="margin-left:auto;background:none;border:none;color:var(--txt3);cursor:pointer" onclick="doLogout()" title="Logout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <div id="main">
+    <!-- TOPBAR -->
+    <div id="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="topbar-date" id="topbar-date"></div>
+        <div class="topbar-credit">Credit by : Rudi Philipus @ Broco - 2026</div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-success" onclick="exportProductionPDF()" title="Cetak Laporan Produksi">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Laporkan
+        </button>
+        <input type="date" class="form-input" id="global-date" style="width:160px;padding:6px 10px" onchange="onDateChange()"/>
+        <button class="btn btn-ghost" onclick="refreshData()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- PAGES -->
+    <div id="content">
+
+      <!-- ===== DASHBOARD ===== -->
+      <div id="page-dashboard" class="page active">
+        <div class="kpi-grid" id="kpi-cards">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8"/></svg></div>
+            <div class="kpi-label">Total Stok Berjalan</div>
+            <div class="kpi-value" id="kpi-total-stok">—</div>
+            <div class="kpi-sub" id="kpi-stok-sub">Memuat data...</div>
+          </div>
+          <div class="kpi-card kpi-green">
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></div>
+            <div class="kpi-label">Produksi Kemarin</div>
+            <div class="kpi-value" id="kpi-produksi">—</div>
+            <div class="kpi-sub" id="kpi-prod-sub">unit diproduksi</div>
+          </div>
+          <div class="kpi-card kpi-amber">
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/></svg></div>
+            <div class="kpi-label">Order Masuk</div>
+            <div class="kpi-value" id="kpi-order">—</div>
+            <div class="kpi-sub">order kemarin</div>
+          </div>
+          <div class="kpi-card kpi-red">
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div>
+            <div class="kpi-label">Anomali Stok</div>
+            <div class="kpi-value" id="kpi-anomali">—</div>
+            <div class="kpi-sub" id="kpi-anomali-sub">perlu tindakan</div>
+          </div>
+        </div>
+
+        <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:18px;gap:16px">
+          <div class="kpi-card kpi-blue">
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M4 12h16"/></svg></div>
+            <div class="kpi-label">Kapasitas Harian</div>
+            <div class="kpi-value" id="kpi-capacity-daily">—</div>
+            <div class="kpi-sub">Total produksi per hari</div>
+          </div>
+          <div class="kpi-card kpi-green">
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20"/><path d="M4 12h16"/></svg></div>
+            <div class="kpi-label">Kapasitas Per Jam</div>
+            <div class="kpi-value" id="kpi-capacity-hourly">—</div>
+            <div class="kpi-sub">Nilai produksi per jam</div>
+          </div>
+          <div class="kpi-card kpi-amber">
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v10H4z"/><path d="M8 11h8"/></svg></div>
+            <div class="kpi-label">Kapasitas Gudang</div>
+            <div class="kpi-value" id="kpi-capacity-warehouse">—</div>
+            <div class="kpi-sub">Daya tampung gudang</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:20px">
+          <!-- Status Produk Table -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Status Stok Produk</div>
+                <div class="panel-sub" id="dash-date-label">Hari ini</div>
+              </div>
+              <button class="btn btn-ghost" style="font-size:12px" onclick="showPage('stok')">Lihat Semua →</button>
+            </div>
+            <div style="overflow-x:auto">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>Produk</th>
+                    <th class="num">Stok</th>
+                    <th class="num">Buffer</th>
+                    <th>Status</th>
+                    <th class="num">Rekomendasi</th>
+                  </tr>
+                </thead>
+                <tbody id="dash-table-body">
+                  <tr><td colspan="5" style="text-align:center;color:var(--txt3);padding:32px"><div class="spinner"></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Admin Tasks -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="panel-title">Checklist Harian Admin</div>
+                <div class="panel-sub">Tugas rutin hari ini</div>
+              </div>
+              <div id="task-progress-label" style="font-size:12px;color:var(--txt3)">0/4</div>
+            </div>
+            <div class="panel-body" id="task-list">
+              <div style="text-align:center;color:var(--txt3)"><div class="spinner"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Buffer Hari per Produk</div>
+              <div class="panel-sub">Estimasi ketahanan stok</div>
+            </div>
+            <div class="panel-body">
+              <div style="position:relative;height:240px">
+                <canvas id="chart-buffer" role="img" aria-label="Bar chart buffer stok per produk"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Distribusi Status Stok</div>
+              <div class="panel-sub">Aman / Waspada / Bahaya</div>
+            </div>
+            <div class="panel-body">
+              <div style="position:relative;height:200px">
+                <canvas id="chart-status" role="img" aria-label="Donut chart status stok"></canvas>
+              </div>
+              <div id="chart-status-legend" style="display:flex;justify-content:center;gap:16px;margin-top:12px;font-size:12px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== STOK ===== -->
+      <div id="page-stok" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <div>
+            <h2 style="font-size:18px;font-weight:600">Kontrol Stok</h2>
+            <div style="font-size:13px;color:var(--txt3)">Monitor & kelola stok semua produk</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <select class="form-input" id="filter-jenis" style="width:160px" onchange="filterStok()">
+              <option value="">Semua Jenis</option>
+              <option value="Mortar">Mortar</option>
+              <option value="Bata Ringan">Bata Ringan</option>
+            </select>
+            <button class="btn btn-ghost" onclick="showPage('import')">Import Excel</button>
+          </div>
+        </div>
+
+        <!-- Anomali Alert -->
+        <div id="anomali-alerts"></div>
+
+        <!-- Stok Table -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Detail Stok Semua Produk</div>
+            <div class="panel-sub" id="stok-date-label"></div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Nama Produk</th>
+                  <th>Jenis</th>
+                  <th class="num">Stok Pagi</th>
+                  <th class="num">Produksi</th>
+                  <th class="num">Keluar</th>
+                  <th class="num">Stok Berjalan</th>
+                  <th class="num">Buffer</th>
+                  <th class="num">Order</th>
+                  <th class="num">Rekomendasi</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="stok-table-body">
+                <tr><td colspan="12" style="text-align:center;padding:32px;color:var(--txt3)"><div class="spinner"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Anomali Table -->
+        <div id="anomali-panel" style="margin-top:20px;display:none">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title" style="color:var(--red)">⚠ Anomali Stok Terdeteksi</div>
+              <div class="panel-sub">Perbedaan signifikan antara stok aktual vs ekspektasi</div>
+            </div>
+            <div style="overflow-x:auto">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>Produk</th>
+                    <th class="num">Stok Pagi</th>
+                    <th class="num">Ekspektasi</th>
+                    <th class="num">Selisih</th>
+                    <th>Severity</th>
+                    <th>Status Follow-up</th>
+                    <th>PIC</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="anomali-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PRODUKSI ===== -->
+      <div id="page-produksi" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <div>
+            <h2 style="font-size:18px;font-weight:600">Kontrol Produksi</h2>
+            <div style="font-size:13px;color:var(--txt3)">Target vs aktual produksi harian</div>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('modal-input-stok')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Input Transaksi
+          </button>
+        </div>
+        <div class="grid-2" style="margin-bottom:20px">
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">Rekomendasi Produksi Hari Ini</div></div>
+            <div style="overflow-x:auto">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>Produk</th>
+                    <th class="num">Stok Berjalan</th>
+                    <th class="num">Buffer (hari)</th>
+                    <th>Status</th>
+                    <th class="num">Rekomendasi</th>
+                    <th class="num">Est. Hari</th>
+                  </tr>
+                </thead>
+                <tbody id="prod-rekom-body">
+                  <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--txt3)"><div class="spinner"></div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">Grafik Produksi vs Keluar</div></div>
+            <div class="panel-body">
+              <div style="position:relative;height:240px">
+                <canvas id="chart-produksi" role="img" aria-label="Bar chart produksi vs keluar"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Timeline -->
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">Timeline Transaksi Hari Ini</div></div>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead><tr><th>Waktu</th><th>Produk</th><th>Tipe</th><th class="num">Qty</th><th>Keterangan</th></tr></thead>
+              <tbody id="timeline-body">
+                <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--txt3)">Belum ada transaksi hari ini</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== FORECAST ===== -->
+      <div id="page-forecast" class="page">
+        <div style="margin-bottom:20px">
+          <h2 style="font-size:18px;font-weight:600">Forecast Order</h2>
+          <div style="font-size:13px;color:var(--txt3)">Prediksi stok & kebutuhan produksi 10 hari ke depan</div>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:20px">
+          <select class="form-input" id="forecast-product" style="width:240px" onchange="loadForecast()">
+            <option value="">Pilih Produk...</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Proyeksi Stok 10 Hari</div>
+              <div class="panel-sub">Estimasi berdasarkan rata-rata penggunaan</div>
+            </div>
+            <div class="panel-body">
+              <div style="position:relative;height:280px">
+                <canvas id="chart-forecast" role="img" aria-label="Line chart forecast stok 10 hari"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">Detail Harian Forecast</div></div>
+            <div style="overflow-x:auto">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>Hari</th>
+                    <th class="num">Stok Awal</th>
+                    <th class="num">Masuk</th>
+                    <th class="num">Keluar</th>
+                    <th class="num">Stok Akhir</th>
+                  </tr>
+                </thead>
+                <tbody id="forecast-table-body">
+                  <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--txt3)">Pilih produk untuk melihat forecast</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== REPORTING ===== -->
+      <div id="page-reporting" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <div>
+            <h2 style="font-size:18px;font-weight:600">Laporan & Historis</h2>
+            <div style="font-size:13px;color:var(--txt3)">Analisa tren stok dan produksi</div>
+          </div>
+          <button class="btn btn-success" onclick="exportReport()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export Excel
+          </button>
+        </div>
+        <div class="panel" style="margin-bottom:20px">
+          <div class="panel-header"><div class="panel-title">Tren Stok 30 Hari Terakhir</div></div>
+          <div class="panel-body">
+            <div style="position:relative;height:280px">
+              <canvas id="chart-history" role="img" aria-label="Line chart historis stok 30 hari"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Riwayat Import Data</div>
+            <div class="panel-sub">Data snapshot harian yang sudah di-import</div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Tanggal Report</th>
+                  <th>Produk</th>
+                  <th class="num">Stok Pagi</th>
+                  <th class="num">Produksi</th>
+                  <th class="num">Keluar</th>
+                  <th class="num">Order</th>
+                  <th>Catatan</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body">
+                <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--txt3)"><div class="spinner"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== AI ADVISOR ===== -->
+      <div id="page-ai" class="page">
+        <div style="margin-bottom:20px">
+          <h2 style="font-size:18px;font-weight:600">AI Strategic Advisor</h2>
+          <div style="font-size:13px;color:var(--txt3)">Analisis cerdas berbasis data stok & produksi real-time</div>
+        </div>
+        <div class="grid-2">
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="ai-bubble">
+              <div class="ai-header">
+                <div class="ai-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2a5 5 0 0 1 5 5c0 2.76-2.24 5-5 5s-5-2.24-5-5 2.24-5 5-5z"/><path d="M12 14c-5.33 0-8 2.67-8 4v2h16v-2c0-1.33-2.67-4-8-4z"/></svg>
+                </div>
+                <div>
+                  <div style="font-size:14px;font-weight:600">Claude AI Analysis</div>
+                  <div style="font-size:11px;color:var(--txt3)">Powered by Anthropic Claude</div>
+                </div>
+                <button class="btn btn-ghost" style="margin-left:auto;font-size:12px" onclick="generateAIReport()">
+                  Analisis Baru ↺
+                </button>
+              </div>
+              <div id="ai-output">
+                <div class="ai-loading">
+                  <div class="ai-dot"></div>
+                  <div class="ai-dot"></div>
+                  <div class="ai-dot"></div>
+                  <span style="margin-left:8px">Siap melakukan analisis...</span>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title">Top Risiko Saat Ini</div></div>
+              <div class="panel-body" id="ai-risks">
+                <div style="color:var(--txt3);font-size:13px">Jalankan analisis untuk melihat risiko</div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:16px">
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title">Rekomendasi Strategis</div></div>
+              <div class="panel-body" id="ai-recommendations">
+                <div style="color:var(--txt3);font-size:13px">Jalankan analisis untuk melihat rekomendasi</div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-header"><div class="panel-title">Tanya AI</div></div>
+              <div class="panel-body">
+                <div style="margin-bottom:12px;font-size:13px;color:var(--txt3)">Ajukan pertanyaan spesifik tentang stok & produksi:</div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+                  <button class="chip" style="cursor:pointer" onclick="askAI('Kapan stok mortar akan habis?')">Kapan stok habis?</button>
+                  <button class="chip" style="cursor:pointer" onclick="askAI('Berapa produksi yang dibutuhkan minggu ini?')">Target produksi minggu ini</button>
+                  <button class="chip" style="cursor:pointer" onclick="askAI('Produk mana yang paling berisiko stockout?')">Risiko stockout</button>
+                  <button class="chip" style="cursor:pointer" onclick="askAI('Analisa efisiensi produksi bulan ini')">Efisiensi produksi</button>
+                </div>
+                <div style="display:flex;gap:8px">
+                  <input class="form-input" id="ai-question" type="text" placeholder="Tulis pertanyaan Anda..."/>
+                  <button class="btn btn-primary" onclick="askAI()">Tanya</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== IMPORT ===== -->
+      <div id="page-import" class="page">
+        <div style="margin-bottom:20px">
+          <h2 style="font-size:18px;font-weight:600">Import Data Excel</h2>
+          <div style="font-size:13px;color:var(--txt3)">Upload laporan harian dari Excel ke sistem</div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">Upload File Laporan</div></div>
+            <div class="panel-body">
+              <div class="form-group">
+                <label class="form-label">Tanggal Laporan Default</label>
+                <input type="date" class="form-input" id="import-tanggal"/>
+                <p style="font-size:12px;color:var(--txt3);margin-top:4px">Tanggal ini akan dipakai sebagai tanggal default jika baris Excel tidak menyertakan kolom <code>TANGGAL_REPORT</code>. Jika tanggal yang sama diupload lagi, data pada tanggal tersebut akan diperbarui.</p>
+              </div>
+              <div class="alert alert-info" style="margin-bottom:16px">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <div style="font-size:12px;line-height:1.6">
+                  Untuk revisi harian/backdate, gunakan kolom <code>TANGGAL_REPORT</code> di Excel agar setiap baris dapat memuat tanggal tertentu. Sistem juga menerima data historis dan akan memperbarui snapshot yang sudah ada jika tanggal laporan sama.
+                </div>
+              </div>
+              <div class="drop-zone" id="drop-zone" onclick="document.getElementById('import-file').click()">
+                <div style="font-size:32px;margin-bottom:8px">📂</div>
+                <div style="font-size:14px;font-weight:500;margin-bottom:4px">Klik atau drag & drop file Excel</div>
+                <div style="font-size:12px">.xlsx, .xls — Laporan stok harian</div>
+              </div>
+              <input type="file" id="import-file" accept=".xlsx,.xls" style="display:none" onchange="handleFileSelect(this)"/>
+              <div id="import-file-info" style="margin-top:12px;display:none">
+                <div style="display:flex;align-items:center;gap:8px;padding:10px;background:var(--bg3);border-radius:8px">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg>
+                  <span id="import-filename" style="font-size:13px;flex:1"></span>
+                  <button onclick="clearImportFile()" style="background:none;border:none;color:var(--txt3);cursor:pointer">✕</button>
+                </div>
+              </div>
+              <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:16px" onclick="doImport()" id="import-btn">
+                Import Data
+              </button>
+              <div id="import-result" style="margin-top:12px"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><div class="panel-title">Panduan Format Excel</div></div>
+            <div class="panel-body">
+              <div class="alert alert-info" style="margin-bottom:16px">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <div>File Excel harus memiliki kolom-kolom berikut di baris pertama (header)</div>
+              </div>
+              <table class="tbl">
+                <thead><tr><th>Nama Kolom</th><th>Keterangan</th><th>Wajib</th></tr></thead>
+                <tbody>
+                  <tr><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">TANGGAL_REPORT</code></td><td style="font-size:12px">Tanggal laporan hari ini</td><td><span class="badge badge-bahaya">Ya</span></td></tr>
+                  <tr><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">TANGGAL_SUMBER</code></td><td style="font-size:12px">Tanggal data sumber/hari sebelumnya</td><td><span class="badge badge-aman">Opsional</span></td></tr>
+                  <tr><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">KODE</code></td><td style="font-size:12px">Kode barang (misal: MTR-A)</td><td><span class="badge badge-bahaya">Ya</span></td></tr>
+                  <tr><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">STOK_PAGI</code></td><td style="font-size:12px">Stok awal pagi hari</td><td><span class="badge badge-bahaya">Ya</span></td></tr>
+                  <tr><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">PRODUKSI_KEMARIN</code></td><td style="font-size:12px">Jumlah produksi kemarin</td><td><span class="badge badge-aman">Opsional</span></td></tr>
+                  <tr><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">STOK_KELUAR_KEMARIN</code></td><td style="font-size:12px">Stok keluar/penjualan kemarin</td><td><span class="badge badge-aman">Opsional</span></td></tr>
+                  <tr><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">ORDER_KEMARIN</code></td><td style="font-size:12px">Order baru kemarin</td><td><span class="badge badge-aman">Opsional</span></td></tr>
+                  <tr><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">KIRIMAN_KEMARIN</code></td><td style="font-size:12px">Barang masuk/kirim ke gudang kemarin</td><td><span class="badge badge-aman">Opsional</span></td></tr>
+                  <tr><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">PENJUALAN_KEMARIN</code></td><td style="font-size:12px">Penjualan kemarin</td><td><span class="badge badge-aman">Opsional</span></td></tr>
+                  <tr><td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">CATATAN</code></td><td style="font-size:12px">Catatan tambahan</td><td><span class="badge badge-aman">Opsional</span></td></tr>
+                </tbody>
+              </table>
+              <div style="margin-top:16px">
+                <button class="btn btn-ghost" style="width:100%;justify-content:center" onclick="downloadTemplate()">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Download Template Excel
+                </button>
+              </div>
+              <div style="margin-top:12px;font-size:12px;color:var(--txt3)">Template sudah mencakup kolom tanggal dan mendukung data historis / revisi.</div>
+            </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SETTINGS ===== -->
+      <div id="page-settings" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <div>
+            <h2 style="font-size:18px;font-weight:600">Pengaturan Global</h2>
+            <div style="font-size:13px;color:var(--txt3)">Atur kapasitas produksi harian, per jam, dan daya tampung gudang secara global.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">Kapasitas Pabrik</div></div>
+          <div class="panel-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Kapasitas Produksi Harian Global</label>
+                <input type="number" class="form-input" id="settings-kapasitas-global" min="1" value="10000"/>
+                <p style="font-size:12px;color:var(--txt3);margin-top:4px">Nilai ini berlaku untuk seluruh pabrik dalam satu hari kerja.</p>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Kapasitas Produksi Per Jam Global</label>
+                <input type="number" class="form-input" id="settings-kapasitas-per-jam-global" min="1" value="250"/>
+                <p style="font-size:12px;color:var(--txt3);margin-top:4px">Digunakan untuk menghitung estimasi jam dan shift produksi.</p>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Daya Tampung Gudang Global</label>
+              <input type="number" class="form-input" id="settings-kapasitas-gudang-global" min="1" value="60000"/>
+              <p style="font-size:12px;color:var(--txt3);margin-top:4px">Total kapasitas penyimpanan untuk seluruh produk di gudang.</p>
+            </div>
+            <button class="btn btn-primary" id="settings-save-btn" onclick="submitSettings()" style="margin-top:16px">Simpan Pengaturan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MASTER PRODUK ===== -->
+      <div id="page-master" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <div>
+            <h2 style="font-size:18px;font-weight:600">Master Produk</h2>
+            <div style="font-size:13px;color:var(--txt3)">Kelola data master barang</div>
+          </div>
+          <button class="btn btn-primary" onclick="openModal('modal-barang',null)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Tambah Produk
+          </button>
+        </div>
+        <div class="panel">
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Nama Produk</th>
+                  <th>Jenis</th>
+                  <th>Satuan</th>
+                  <th class="num">Lead Time</th>
+                  <th class="num">Min Buffer</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="master-table-body">
+                <tr><td colspan="9" style="text-align:center;padding:32px;color:var(--txt3)"><div class="spinner"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== SALES ORDERS ===== -->
+      <div id="page-sales" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <div>
+            <h2 style="font-size:18px;font-weight:600">Sales Orders</h2>
+            <div style="font-size:13px;color:var(--txt3)">Kelola pesanan pelanggan</div>
+          </div>
+          <button class="btn btn-primary" onclick="openSalesModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Tambah Order
+          </button>
+        </div>
+        <div class="panel">
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Tanggal Order</th>
+                  <th>No. DO</th>
+                  <th>Customer</th>
+                  <th>Produk</th>
+                  <th class="num">Qty</th>
+                  <th>Status</th>
+                  <th>Keterangan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="sales-table-body">
+                <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--txt3)"><div class="spinner"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PACKAGING ===== -->
+      <div id="page-kemasan" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <div>
+            <h2 style="font-size:18px;font-weight:600">Packaging & Kemasan</h2>
+            <div style="font-size:13px;color:var(--txt3)">Kelola stok sak, label, dan packaging</div>
+          </div>
+          <button class="btn btn-primary" onclick="openKemasanModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Tambah Kemasan
+          </button>
+        </div>
+        <div class="panel" style="margin-bottom:20px">
+          <div class="panel-header"><div class="panel-title">Daftar Kemasan</div></div>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Satuan</th>
+                  <th class="num">Stok</th>
+                  <th class="num">Min Stock</th>
+                  <th>Supplier</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="kemasan-table-body">
+                <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--txt3)"><div class="spinner"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><div class="panel-title">Riwayat Log Kemasan</div></div>
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Kemasan</th>
+                  <th class="num">Tipe</th>
+                  <th class="num">Qty</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="kemasan-log-table-body">
+                <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--txt3)">Belum ada log</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== AKTIVITAS LOG ===== -->
+      <div id="page-activity" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <div>
+            <h2 style="font-size:18px;font-weight:600">Aktivitas Log</h2>
+            <div style="font-size:13px;color:var(--txt3)">Riwayat transaksi dan aktivitas sistem</div>
+          </div>
+          <button class="btn btn-primary" onclick="openActivityModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Input Manual
+          </button>
+        </div>
+        <div class="panel">
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Produk</th>
+                  <th>Tipe</th>
+                  <th class="num">Qty</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody id="activity-table-body">
+                <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--txt3)"><div class="spinner"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MANAJEMEN USER ===== -->
+      <div id="page-users" class="page">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <div>
+            <h2 style="font-size:18px;font-weight:600">Manajemen User</h2>
+            <div style="font-size:13px;color:var(--txt3)">Kelola akun dan hak akses pengguna</div>
+          </div>
+          <button class="btn btn-primary" onclick="openUserModal()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Tambah User
+          </button>
+        </div>
+        <div class="panel">
+          <div style="overflow-x:auto">
+            <table class="tbl">
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Role</th>
+                  <th>Tanggal Dibuat</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body">
+                <tr><td colspan="4" style="text-align:center;padding:32px;color:var(--txt3)"><div class="spinner"></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- MODALS -->
+<!-- Modal: Input Transaksi -->
+<div class="modal-overlay" id="modal-input-stok" style="display:none" onclick="if(event.target===this)closeModal('modal-input-stok')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Input Transaksi Stok</div>
+      <button class="modal-close" onclick="closeModal('modal-input-stok')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Tanggal Transaksi</label>
+        <input type="date" class="form-input" id="tx-tanggal"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Produk</label>
+        <select class="form-input" id="tx-barang"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tipe</label>
+        <select class="form-input" id="tx-tipe">
+          <option value="IN">IN — Produksi / Masuk</option>
+          <option value="OUT">OUT — Penjualan / Keluar</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Jumlah (Qty)</label>
+        <input type="number" class="form-input" id="tx-qty" placeholder="0" min="0"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Keterangan</label>
+        <input type="text" class="form-input" id="tx-ket" placeholder="Opsional"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-input-stok')">Batal</button>
+      <button class="btn btn-primary" onclick="submitTransaksi()">Simpan Transaksi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Barang -->
+<div class="modal-overlay" id="modal-barang" style="display:none" onclick="if(event.target===this)closeModal('modal-barang')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-barang-title">Tambah Produk</div>
+      <button class="modal-close" onclick="closeModal('modal-barang')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="barang-id"/>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Kode Barang</label>
+          <input type="text" class="form-input" id="barang-kode" placeholder="Misal: MTR-A"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jenis</label>
+          <select class="form-input" id="barang-jenis">
+            <option value="Mortar">Mortar</option>
+            <option value="Bata Ringan">Bata Ringan AAC</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Nama Produk</label>
+        <input type="text" class="form-input" id="barang-nama" placeholder="Misal: Mortar Tipe A"/>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label">Satuan</label>
+          <input type="text" class="form-input" id="barang-satuan" placeholder="sak / m3 / pcs"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lead Time (hari)</label>
+          <input type="number" class="form-input" id="barang-leadtime" value="2" min="0"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Min Buffer (hari)</label>
+          <input type="number" class="form-input" id="barang-minbuffer" value="3" min="1"/>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-barang')">Batal</button>
+      <button class="btn btn-primary" onclick="submitBarang()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Anomali Follow-up -->
+<div class="modal-overlay" id="modal-followup" style="display:none" onclick="if(event.target===this)closeModal('modal-followup')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Tindak Lanjut Anomali</div>
+      <button class="modal-close" onclick="closeModal('modal-followup')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="fu-barang-id"/>
+      <input type="hidden" id="fu-tanggal"/>
+      <div id="fu-detail" style="background:var(--bg3);border-radius:8px;padding:12px;margin-bottom:16px;font-size:13px"></div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-input" id="fu-status">
+          <option value="open">Open — Belum ditangani</option>
+          <option value="investigating">Investigating — Sedang dicek</option>
+          <option value="resolved">Resolved — Sudah selesai</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">PIC (Penanggung Jawab)</label>
+        <input type="text" class="form-input" id="fu-pic" placeholder="Nama PIC"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Catatan</label>
+        <textarea class="form-input" id="fu-catatan" rows="3" placeholder="Keterangan tindak lanjut..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-followup')">Batal</button>
+      <button class="btn btn-primary" onclick="submitFollowup()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Sales Order -->
+<div class="modal-overlay" id="modal-sales" style="display:none" onclick="if(event.target===this)closeModal('modal-sales')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-sales-title">Tambah Sales Order</div>
+      <button class="modal-close" onclick="closeModal('modal-sales')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="sales-id"/>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Tanggal Order</label>
+          <input type="date" class="form-input" id="sales-tanggal"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">No. DO</label>
+          <input type="text" class="form-input" id="sales-no-do" placeholder="DO-001"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Customer</label>
+        <input type="text" class="form-input" id="sales-customer" placeholder="Nama customer"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Produk</label>
+        <select class="form-input" id="sales-barang"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Quantity</label>
+        <input type="number" class="form-input" id="sales-qty" placeholder="0" min="0"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Keterangan</label>
+        <input type="text" class="form-input" id="sales-ket" placeholder="Opsional"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-sales')">Batal</button>
+      <button class="btn btn-primary" onclick="submitSales()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Kemasan -->
+<div class="modal-overlay" id="modal-kemasan" style="display:none" onclick="if(event.target===this)closeModal('modal-kemasan')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-kemasan-title">Tambah Kemasan</div>
+      <button class="modal-close" onclick="closeModal('modal-kemasan')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="kemasan-id"/>
+      <div class="form-group">
+        <label class="form-label">Nama Kemasan</label>
+        <input type="text" class="form-input" id="kemasan-nama" placeholder="Sak 40kg"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Satuan</label>
+          <input type="text" class="form-input" id="kemasan-satuan" placeholder="pcs"/>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Min Stock</label>
+          <input type="number" class="form-input" id="kemasan-min" value="1000" min="0"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Supplier</label>
+        <input type="text" class="form-input" id="kemasan-supplier" placeholder="Nama supplier"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-kemasan')">Batal</button>
+      <button class="btn btn-primary" onclick="submitKemasan()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Activity Log -->
+<div class="modal-overlay" id="modal-activity" style="display:none" onclick="if(event.target===this)closeModal('modal-activity')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Input Transaksi Manual</div>
+      <button class="modal-close" onclick="closeModal('modal-activity')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Produk</label>
+        <select class="form-input" id="act-barang"></select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Tipe</label>
+          <select class="form-input" id="act-tipe">
+            <option value="IN">IN — Produksi / Masuk</option>
+            <option value="OUT">OUT — Penjualan / Keluar</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Quantity</label>
+          <input type="number" class="form-input" id="act-qty" placeholder="0" min="0"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tanggal</label>
+        <input type="date" class="form-input" id="act-tanggal"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Keterangan</label>
+        <input type="text" class="form-input" id="act-ket" placeholder="Opsional"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-activity')">Batal</button>
+      <button class="btn btn-primary" onclick="submitActivity()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: User -->
+<div class="modal-overlay" id="modal-user" style="display:none" onclick="if(event.target===this)closeModal('modal-user')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-user-title">Tambah User</div>
+      <button class="modal-close" onclick="closeModal('modal-user')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="user-id"/>
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <input type="text" class="form-input" id="user-username" placeholder="Username"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="user-password" placeholder="Password"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select class="form-input" id="user-role">
+          <option value="Admin">Admin</option>
+          <option value="Manager">Manager</option>
+          <option value="Operator">Operator</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-user')">Batal</button>
+      <button class="btn btn-primary" onclick="submitUser()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<script>
+// ================================================================
+// STATE
+// ================================================================
+let currentUser = null;
+let reportData = null;
+let barangList = [];
+let currentDate = null;
+let forecastChart = null;
+let bufferChart = null;
+let statusChart = null;
+let prodChart = null;
+let historyChart = null;
+
+// ================================================================
+// UTILS
+// ================================================================
+function today(){
+  return new Date().toISOString().split('T')[0];
+}
+function fmt(n){
+  if(n===null||n===undefined||n==='—')return'—';
+  return Number(n).toLocaleString('id-ID');
+}
+function fmtDecimal(n,d=1){
+  if(n===null||n===undefined)return'—';
+  return Number(n).toFixed(d);
+}
+function toast(msg,type='info'){
+  const el=document.createElement('div');
+  el.className=`toast toast-${type}`;
+  el.textContent=msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(()=>el.remove(),4000);
+}
+function openModal(id,data){
+  document.getElementById(id).style.display='flex';
+  if(id==='modal-barang'&&!data){
+    document.getElementById('barang-id').value='';
+    document.getElementById('modal-barang-title').textContent='Tambah Produk Baru';
+    ['barang-kode','barang-nama','barang-satuan'].forEach(f=>document.getElementById(f).value='');
+    document.getElementById('barang-jenis').value='Mortar';
+    document.getElementById('barang-leadtime').value='2';
+    document.getElementById('barang-minbuffer').value='3';
+  }
+  if(id==='modal-barang'&&data){
+    document.getElementById('barang-id').value=data.id;
+    document.getElementById('modal-barang-title').textContent='Edit Produk';
+    document.getElementById('barang-kode').value=data.kode_barang;
+    document.getElementById('barang-nama').value=data.nama;
+    document.getElementById('barang-jenis').value=data.jenis;
+    document.getElementById('barang-satuan').value=data.satuan;
+    document.getElementById('barang-leadtime').value=data.lead_time;
+    document.getElementById('barang-minbuffer').value=data.min_buffer_days;
+  }
+  if(id==='modal-input-stok'){
+    document.getElementById('tx-tanggal').value=currentDate||today();
+    const sel=document.getElementById('tx-barang');
+    sel.innerHTML=barangList.map(b=>`<option value="${b.id}">${b.kode_barang} — ${b.nama}</option>`).join('');
+    document.getElementById('tx-qty').value='';
+    document.getElementById('tx-ket').value='';
+  }
+}
+function closeModal(id){document.getElementById(id).style.display='none';}
+
+// ================================================================
+// AUTH
+// ================================================================
+function doLogin(){
+  const u=document.getElementById('login-user').value.trim();
+  const p=document.getElementById('login-pass').value.trim();
+  fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})})
+    .then(r=>r.json()).then(d=>{
+      if(d.success){
+        currentUser=d.user;
+        document.getElementById('login-screen').style.display='none';
+        document.getElementById('app').style.display='flex';
+        document.getElementById('sidebar-user').textContent=d.user.username;
+        document.getElementById('sidebar-role').textContent=d.user.role;
+        document.getElementById('sidebar-avatar').textContent=d.user.username.charAt(0).toUpperCase();
+        initApp();
+      } else {
+        document.getElementById('login-err').textContent=d.message;
+        document.getElementById('login-err').style.display='block';
+      }
+    }).catch(()=>{
+      document.getElementById('login-err').textContent='Tidak dapat terhubung ke server';
+      document.getElementById('login-err').style.display='block';
+    });
+}
+document.getElementById('login-pass').addEventListener('keypress',e=>{if(e.key==='Enter')doLogin();});
+function doLogout(){currentUser=null;document.getElementById('login-screen').style.display='flex';document.getElementById('app').style.display='none';}
+
+// ================================================================
+// INIT
+// ================================================================
+function initApp(){
+  currentDate=today();
+  document.getElementById('global-date').value=currentDate;
+  updateTopbarDate();
+  loadBarang().then(()=>{loadDashboard();loadAdminTasks();});
+}
+function updateTopbarDate(){
+  const d=new Date((currentDate||today())+'T00:00:00');
+  document.getElementById('topbar-date').textContent=d.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+function onDateChange(){
+  currentDate=document.getElementById('global-date').value;
+  updateTopbarDate();
+  refreshData();
+}
+function refreshData(){
+  const p=document.querySelector('.page.active');
+  if(!p)return;
+  const id=p.id.replace('page-','');
+  if(id==='dashboard'){loadDashboard();loadAdminTasks();}
+  else if(id==='stok')loadStok();
+  else if(id==='produksi')loadProduksi();
+  else if(id==='reporting')loadReporting();
+}
+
+// ================================================================
+// NAVIGATION
+// ================================================================
+const pageTitles={dashboard:'Dashboard',stok:'Kontrol Stok',produksi:'Kontrol Produksi',forecast:'Forecast Order',reporting:'Laporan & Historis',ai:'AI Strategic Advisor',import:'Import Data',settings:'Pengaturan Sistem',master:'Master Produk',sales:'Sales Orders',kemasan:'Packaging & Kemasan',activity:'Aktivitas Log',users:'Manajemen User'};
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    const page = n.getAttribute('data-page');
+    if(page===name || (!page && n.textContent.toLowerCase().includes(name.replace('-',' ')))) n.classList.add('active');
+  });
+  document.getElementById('topbar-title').textContent=pageTitles[name]||name;
+  if(name==='stok')loadStok();
+  else if(name==='produksi')loadProduksi();
+  else if(name==='forecast')populateForecastSelect();
+  else if(name==='reporting')loadReporting();
+  else if(name==='settings')loadSettings();
+  else if(name==='master')loadMaster();
+  else if(name==='ai')generateAIReport();
+  else if(name==='import'){document.getElementById('import-tanggal').value=currentDate||today();}
+  else if(name==='sales')loadSales();
+  else if(name==='kemasan')loadKemasan();
+  else if(name==='activity')loadActivity();
+  else if(name==='users')loadUsers();
+}
+
+// ================================================================
+// LOAD BARANG
+// ================================================================
+async function loadBarang(){
+  const r=await fetch('/api/barang');
+  const d=await r.json();
+  if(d.success){barangList=d.data;}
+  return barangList;
+}
+
+// ================================================================
+// DASHBOARD
+// ================================================================
+async function loadDashboard(){
+  try{
+    const tanggal=currentDate||today();
+    const r=await fetch(`/api/report?tanggal=${tanggal}`);
+    const d=await r.json();
+    if(!d.success)return;
+    reportData=d;
+    const kpi=d.kpi;
+    const data=d.data;
+
+    // KPI Cards
+    document.getElementById('kpi-total-stok').textContent=fmt(kpi.total_stok_berjalan);
+    document.getElementById('kpi-stok-sub').textContent=`dari ${data.length} produk aktif`;
+    document.getElementById('kpi-produksi').textContent=fmt(data.reduce((s,r)=>s+(r.produksi_kemarin||0),0));
+    document.getElementById('kpi-order').textContent=fmt(kpi.total_order_kemarin);
+    const totalAnomali=kpi.anomali_tinggi+kpi.anomali_sedang+kpi.anomali_rendah;
+    document.getElementById('kpi-anomali').textContent=totalAnomali;
+    document.getElementById('kpi-anomali-sub').textContent=`${kpi.anomali_tinggi} tinggi, ${kpi.anomali_sedang} sedang`;
+    document.getElementById('nav-badge-anomali').textContent=totalAnomali;
+    if(!totalAnomali)document.getElementById('nav-badge-anomali').style.display='none';
+
+    const lbl=new Date(tanggal+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+    document.getElementById('dash-date-label').textContent=lbl;
+    document.getElementById('kpi-capacity-daily').textContent=fmt(d.settings?.kapasitas_global || 0);
+    document.getElementById('kpi-capacity-hourly').textContent=fmt(d.settings?.kapasitas_per_jam_global || 0);
+    document.getElementById('kpi-capacity-warehouse').textContent=fmt(d.settings?.kapasitas_gudang_global || 0);
+
+    // Dash Table
+    const tbody=document.getElementById('dash-table-body');
+    tbody.innerHTML=data.map(row=>`
+      <tr>
+        <td>
+          <span class="prod-badge ${row.jenis==='Mortar'?'mortar':'aac'}"></span>
+          <span style="font-size:13px;font-weight:500">${row.nama}</span>
+        </td>
+        <td class="num">${fmt(row.stok_berjalan)}</td>
+        <td class="num"><span style="font-family:'DM Mono'">${fmtDecimal(row.buffer)}</span> hari</td>
+        <td><span class="badge badge-${row.status.toLowerCase()}">${row.status}</span></td>
+        <td class="num" style="color:${row.recommendation>0?'var(--amber)':'var(--green)'}">${fmt(row.recommendation)}</td>
+      </tr>
+    `).join('');
+
+    // Buffer Chart
+    renderBufferChart(data);
+    renderStatusChart(data);
+  }catch(e){console.error(e);}
+}
+
+function renderBufferChart(data){
+  const ctx=document.getElementById('chart-buffer').getContext('2d');
+  if(bufferChart)bufferChart.destroy();
+  bufferChart=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:data.map(r=>r.kode_barang),
+      datasets:[{
+        label:'Buffer (hari)',
+        data:data.map(r=>r.buffer),
+        backgroundColor:data.map(r=>r.status==='BAHAYA'?'#f04b4b':r.status==='WASPADA'?'#f5a623':'#3ecf8e'),
+        borderRadius:6,
+        borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b95b0',font:{size:11}}},
+        y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b95b0',font:{size:11}},beginAtZero:true}
+      }
+    }
+  });
+}
+
+function renderStatusChart(data){
+  const ctx=document.getElementById('chart-status').getContext('2d');
+  if(statusChart)statusChart.destroy();
+  const aman=data.filter(r=>r.status==='AMAN').length;
+  const waspada=data.filter(r=>r.status==='WASPADA').length;
+  const bahaya=data.filter(r=>r.status==='BAHAYA').length;
+  statusChart=new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:['Aman','Waspada','Bahaya'],
+      datasets:[{data:[aman,waspada,bahaya],backgroundColor:['#3ecf8e','#f5a623','#f04b4b'],borderWidth:0,hoverOffset:4}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      cutout:'65%',
+      plugins:{legend:{display:false}}
+    }
+  });
+  document.getElementById('chart-status-legend').innerHTML=[
+    {c:'#3ecf8e',l:`Aman (${aman})`},
+    {c:'#f5a623',l:`Waspada (${waspada})`},
+    {c:'#f04b4b',l:`Bahaya (${bahaya})`}
+  ].map(x=>`<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:${x.c}"></span><span style="color:var(--txt2);font-size:11px">${x.l}</span></span>`).join('');
+}
+
+// ================================================================
+// ADMIN TASKS
+// ================================================================
+async function loadAdminTasks(){
+  const tanggal=currentDate||today();
+  const r=await fetch(`/api/admin-tasks?tanggal=${tanggal}`);
+  const d=await r.json();
+  if(!d.success)return;
+  const tasks=d.data;
+  const done=tasks.filter(t=>t.is_done).length;
+  document.getElementById('task-progress-label').textContent=`${done}/${tasks.length}`;
+  document.getElementById('task-list').innerHTML=tasks.map(t=>`
+    <div class="task-item" onclick="toggleTask('${t.task_key}','${tanggal}',${t.is_done?0:1})">
+      <div class="task-check ${t.is_done?'done':''}">
+        ${t.is_done?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>':''}
+      </div>
+      <div class="task-text ${t.is_done?'done':''}">${t.title}</div>
+    </div>
+  `).join('');
+}
+
+async function toggleTask(taskKey,tanggal,isDone){
+  await fetch('/api/admin-tasks',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({task_key:taskKey,tanggal,is_done:isDone,title:''})
+  });
+  loadAdminTasks();
+}
+
+// ================================================================
+// STOK PAGE
+// ================================================================
+async function loadStok(){
+  try{
+    const tanggal=currentDate||today();
+    const r=await fetch(`/api/report?tanggal=${tanggal}`);
+    const d=await r.json();
+    if(!d.success)return;
+    reportData=d;
+    const jenis=document.getElementById('filter-jenis').value;
+    let data=d.data;
+    if(jenis)data=data.filter(row=>row.jenis===jenis);
+    document.getElementById('stok-date-label').textContent=new Date(tanggal+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+    // Anomali Alerts
+    const anomalies=d.anomalies;
+    const alertsDiv=document.getElementById('anomali-alerts');
+    alertsDiv.innerHTML='';
+    if(anomalies.length){
+      anomalies.forEach(a=>{
+        const el=document.createElement('div');
+        el.className='alert alert-'+(a.severity==='TINGGI'?'danger':a.severity==='SEDANG'?'warning':'info');
+        el.innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg><div><b>${a.nama}</b>: Anomali <b>${a.severity}</b> — Selisih stok ${a.selisih>0?'+':''}${fmt(a.selisih)} dari ekspektasi</div>`;
+        alertsDiv.appendChild(el);
+      });
+    }
+
+    // Stok Table
+    const tbody=document.getElementById('stok-table-body');
+    tbody.innerHTML=data.map(row=>`
+      <tr>
+        <td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">${row.kode_barang}</code></td>
+        <td><span class="prod-badge ${row.jenis==='Mortar'?'mortar':'aac'}"></span>${row.nama}</td>
+        <td><span class="chip">${row.jenis}</span></td>
+        <td class="num">${fmt(row.stok_pagi)}</td>
+        <td class="num" style="color:var(--green)">${fmt(row.produksi_kemarin)}</td>
+        <td class="num" style="color:var(--red)">${fmt(row.pengeluaran_kemarin)}</td>
+        <td class="num"><b>${fmt(row.stok_berjalan)}</b></td>
+        <td class="num"><span style="color:${row.buffer<3?'var(--red)':row.buffer<5?'var(--amber)':'var(--green)'}">${fmtDecimal(row.buffer)}</span></td>
+        <td class="num">${fmt(row.order_kemarin)}</td>
+        <td class="num" style="color:${row.recommendation>0?'var(--amber)':'var(--txt3)'}">${fmt(row.recommendation)}</td>
+        <td><span class="badge badge-${row.status.toLowerCase()}">${row.status}</span></td>
+        <td>
+          ${row.anomali_stok?`<button class="btn btn-danger" style="font-size:11px;padding:4px 8px" onclick="openFollowup(${JSON.stringify(row).replace(/"/g,'&quot;')})">Follow-up</button>`:'<span style="color:var(--txt3);font-size:12px">—</span>'}
+        </td>
+      </tr>
+    `).join('');
+
+    // Anomali Table
+    if(anomalies.length){
+      document.getElementById('anomali-panel').style.display='block';
+      document.getElementById('anomali-table-body').innerHTML=anomalies.map(a=>`
+        <tr>
+          <td><b>${a.nama}</b></td>
+          <td class="num">${fmt(a.stok_pagi)}</td>
+          <td class="num">${fmt(a.expected_stok_pagi)}</td>
+          <td class="num" style="color:${a.selisih<0?'var(--red)':'var(--green)'}">${a.selisih>0?'+':''}${fmt(a.selisih)}</td>
+          <td><span class="badge badge-${a.severity==='TINGGI'?'bahaya':a.severity==='SEDANG'?'waspada':'aman'}">${a.severity}</span></td>
+          <td><span class="badge badge-${a.followup_status==='resolved'?'aman':a.followup_status==='investigating'?'waspada':'bahaya'}">${a.followup_status}</span></td>
+          <td>${a.followup_pic||'—'}</td>
+          <td><button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="openFollowup(${JSON.stringify(a).replace(/"/g,'&quot;')})">Update</button></td>
+        </tr>
+      `).join('');
+    }else{
+      document.getElementById('anomali-panel').style.display='none';
+    }
+  }catch(e){console.error(e);}
+}
+function filterStok(){loadStok();}
+
+function openFollowup(row){
+  document.getElementById('fu-barang-id').value=row.barang_id;
+  document.getElementById('fu-tanggal').value=row.tanggal_transaksi||currentDate;
+  document.getElementById('fu-detail').innerHTML=`<b>${row.nama}</b><br>Selisih: <span style="color:var(--${row.selisih<0?'red':'green'})">${row.selisih>0?'+':''}${fmt(row.selisih)}</span> | Severity: ${row.severity||'—'}`;
+  document.getElementById('fu-status').value=row.followup_status||'open';
+  document.getElementById('fu-pic').value=row.followup_pic||'';
+  document.getElementById('fu-catatan').value=row.followup_catatan||'';
+  openModal('modal-followup');
+}
+
+async function submitFollowup(){
+  const r=await fetch('/api/anomaly-followup',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+      barang_id:document.getElementById('fu-barang-id').value,
+      tanggal_report:document.getElementById('fu-tanggal').value,
+      status:document.getElementById('fu-status').value,
+      pic:document.getElementById('fu-pic').value,
+      catatan:document.getElementById('fu-catatan').value
+    })
+  });
+  const d=await r.json();
+  if(d.success){toast('Follow-up disimpan','success');closeModal('modal-followup');loadStok();}
+  else toast(d.message,'error');
+}
+
+// ================================================================
+// PRODUKSI PAGE
+// ================================================================
+async function loadProduksi(){
+  try{
+    const tanggal=currentDate||today();
+    const r=await fetch(`/api/report?tanggal=${tanggal}`);
+    const d=await r.json();
+    if(!d.success)return;
+    const data=d.data;
+    const tbody=document.getElementById('prod-rekom-body');
+    tbody.innerHTML=data.map(row=>`
+      <tr>
+        <td><span class="prod-badge ${row.jenis==='Mortar'?'mortar':'aac'}"></span>${row.nama}</td>
+        <td class="num">${fmt(row.stok_berjalan)} ${row.satuan}</td>
+        <td class="num"><span style="color:${row.buffer<3?'var(--red)':row.buffer<5?'var(--amber)':'var(--green)'}">${fmtDecimal(row.buffer)}</span></td>
+        <td><span class="badge badge-${row.status.toLowerCase()}">${row.status}</span></td>
+        <td class="num" style="color:${row.recommendation>0?'var(--amber)':'var(--txt3)'}"><b>${fmt(row.recommendation)}</b> ${row.satuan}</td>
+        <td class="num">${row.estimasi_hari>0?fmtDecimal(row.estimasi_hari)+' hari':'—'}</td>
+      </tr>
+    `).join('');
+
+    // Produksi Chart
+    const ctx=document.getElementById('chart-produksi').getContext('2d');
+    if(prodChart)prodChart.destroy();
+    prodChart=new Chart(ctx,{
+      type:'bar',
+      data:{
+        labels:data.map(r=>r.kode_barang),
+        datasets:[
+          {label:'Produksi',data:data.map(r=>r.produksi_kemarin||0),backgroundColor:'#3ecf8e',borderRadius:4,borderSkipped:false},
+          {label:'Keluar',data:data.map(r=>r.pengeluaran_kemarin||0),backgroundColor:'#f04b4b',borderRadius:4,borderSkipped:false}
+        ]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b95b0'}},
+          y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b95b0'},beginAtZero:true}
+        }
+      }
+    });
+
+    // Timeline
+    const tbody2=document.getElementById('timeline-body');
+    if(d.timeline&&d.timeline.length){
+      tbody2.innerHTML=d.timeline.map(t=>`
+        <tr>
+          <td style="color:var(--txt3);font-size:12px">${t.tanggal}</td>
+          <td>${t.nama}</td>
+          <td><span class="badge ${t.tipe==='IN'?'badge-aman':'badge-bahaya'}">${t.tipe}</span></td>
+          <td class="num">${fmt(t.qty)}</td>
+          <td style="color:var(--txt3);font-size:12px">${t.keterangan||'—'}</td>
+        </tr>
+      `).join('');
+    } else {
+      tbody2.innerHTML='<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--txt3)">Belum ada transaksi hari ini</td></tr>';
+    }
+  }catch(e){console.error(e);}
+}
+
+// ================================================================
+// INPUT TRANSAKSI
+// ================================================================
+async function submitTransaksi(){
+  const payload={
+    barang_id:document.getElementById('tx-barang').value,
+    tipe:document.getElementById('tx-tipe').value,
+    qty:document.getElementById('tx-qty').value,
+    tanggal:document.getElementById('tx-tanggal').value,
+    keterangan:document.getElementById('tx-ket').value
+  };
+  const r=await fetch('/api/stock-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json();
+  if(d.success){toast('Transaksi berhasil disimpan','success');closeModal('modal-input-stok');loadProduksi();}
+  else toast(d.message||'Gagal menyimpan','error');
+}
+
+// ================================================================
+// FORECAST
+// ================================================================
+function populateForecastSelect(){
+  const sel=document.getElementById('forecast-product');
+  sel.innerHTML='<option value="">Pilih Produk...</option>'+barangList.map(b=>`<option value="${b.id}">${b.kode_barang} — ${b.nama}</option>`).join('');
+}
+
+async function loadForecast(){
+  const id=document.getElementById('forecast-product').value;
+  if(!id)return;
+  const r=await fetch(`/api/forecast/${id}`);
+  const d=await r.json();
+  if(!d.success){toast(d.message,'error');return;}
+  const rows=d.data;
+
+  // Table
+  document.getElementById('forecast-table-body').innerHTML=rows.map((row,i)=>`
+    <tr>
+      <td style="color:var(--txt3);font-size:12px">Hari ${i+1}<br><span style="font-size:11px">${row.hari}</span></td>
+      <td class="num">${fmt(row.stok_awal)}</td>
+      <td class="num" style="color:var(--green)">+${fmt(row.masuk)}</td>
+      <td class="num" style="color:var(--red)">-${fmt(row.keluar)}</td>
+      <td class="num"><b style="color:${row.stok_akhir<100?'var(--red)':'var(--txt)'}">${fmt(row.stok_akhir)}</b></td>
+    </tr>
+  `).join('');
+
+  // Chart
+  const ctx=document.getElementById('chart-forecast').getContext('2d');
+  if(forecastChart)forecastChart.destroy();
+  forecastChart=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:rows.map((r,i)=>`H+${i+1}`),
+      datasets:[
+        {label:'Stok Akhir',data:rows.map(r=>r.stok_akhir),borderColor:'#4f8ef7',backgroundColor:'rgba(79,142,247,0.1)',fill:true,tension:0.4,borderWidth:2,pointRadius:4,pointBackgroundColor:'#4f8ef7'},
+        {label:'Masuk',data:rows.map(r=>r.masuk),borderColor:'#3ecf8e',backgroundColor:'transparent',borderDash:[5,5],tension:0.4,borderWidth:1.5,pointRadius:3},
+        {label:'Keluar',data:rows.map(r=>r.keluar),borderColor:'#f04b4b',backgroundColor:'transparent',borderDash:[5,5],tension:0.4,borderWidth:1.5,pointRadius:3}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b95b0',font:{size:11}}},
+        y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b95b0'},beginAtZero:true}
+      }
+    }
+  });
+}
+
+// ================================================================
+// REPORTING
+// ================================================================
+async function loadReporting(){
+  try{
+    const r=await fetch('/api/snapshots?limit=50');
+    const d=await r.json();
+    if(!d.success)return;
+    const rows=d.data;
+    document.getElementById('history-table-body').innerHTML=rows.length?rows.map(row=>`
+      <tr>
+        <td style="font-family:'DM Mono';font-size:12px">${row.tanggal_report}</td>
+        <td>${row.nama||'—'}</td>
+        <td class="num">${fmt(row.stok_pagi)}</td>
+        <td class="num" style="color:var(--green)">${fmt(row.produksi_kemarin)}</td>
+        <td class="num" style="color:var(--red)">${fmt(row.pengeluaran_kemarin)}</td>
+        <td class="num">${fmt(row.order_kemarin)}</td>
+        <td style="color:var(--txt3);font-size:12px">${row.catatan||'—'}</td>
+      </tr>
+    `).join(''):'<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--txt3)">Belum ada data import</td></tr>';
+
+    // History Chart
+    const byDate={};
+    rows.forEach(r=>{
+      if(!byDate[r.tanggal_report])byDate[r.tanggal_report]={stok:0,prod:0,keluar:0};
+      byDate[r.tanggal_report].stok+=r.stok_pagi||0;
+      byDate[r.tanggal_report].prod+=r.produksi_kemarin||0;
+      byDate[r.tanggal_report].keluar+=r.pengeluaran_kemarin||0;
+    });
+    const dates=Object.keys(byDate).sort().slice(-30);
+    const ctx=document.getElementById('chart-history').getContext('2d');
+    if(historyChart)historyChart.destroy();
+    historyChart=new Chart(ctx,{
+      type:'line',
+      data:{
+        labels:dates,
+        datasets:[
+          {label:'Total Stok Pagi',data:dates.map(d=>byDate[d].stok),borderColor:'#4f8ef7',backgroundColor:'rgba(79,142,247,0.1)',fill:true,tension:0.4,borderWidth:2,pointRadius:3},
+          {label:'Produksi',data:dates.map(d=>byDate[d].prod),borderColor:'#3ecf8e',backgroundColor:'transparent',tension:0.4,borderWidth:1.5,pointRadius:3},
+          {label:'Keluar',data:dates.map(d=>byDate[d].keluar),borderColor:'#f04b4b',backgroundColor:'transparent',tension:0.4,borderWidth:1.5,pointRadius:3}
+        ]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b95b0',font:{size:10},autoSkip:true,maxTicksLimit:10}},
+          y:{grid:{color:'rgba(255,255,255,0.05)'},ticks:{color:'#8b95b0'},beginAtZero:true}
+        }
+      }
+    });
+  }catch(e){console.error(e);}
+}
+
+function exportReport(){
+  toast('Fitur export akan segera tersedia','info');
+}
+
+// ================================================================
+// MASTER PRODUK
+// ================================================================
+async function loadMaster(){
+  const r=await fetch('/api/barang');
+  const d=await r.json();
+  if(!d.success)return;
+  barangList=d.data;
+  document.getElementById('master-table-body').innerHTML=d.data.map(b=>`
+    <tr>
+      <td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">${b.kode_barang}</code></td>
+      <td><b>${b.nama}</b></td>
+      <td><span class="chip">${b.jenis}</span></td>
+      <td>${b.satuan}</td>
+      <td class="num">${b.lead_time}</td>
+      <td class="num">${b.min_buffer_days}</td>
+      <td>
+        <button class="btn btn-ghost" style="font-size:12px;padding:4px 8px" onclick="openModal('modal-barang',${JSON.stringify(b).replace(/"/g,'&quot;')})">Edit</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+async function submitBarang(){
+  const id=document.getElementById('barang-id').value;
+  const payload={
+    id:id||null,
+    kode_barang:document.getElementById('barang-kode').value,
+    nama:document.getElementById('barang-nama').value,
+    jenis:document.getElementById('barang-jenis').value,
+    satuan:document.getElementById('barang-satuan').value,
+    lead_time:document.getElementById('barang-leadtime').value,
+    min_buffer_days:document.getElementById('barang-minbuffer').value,
+    kapasitas_harian:0,
+    kapasitas_gudang:0
+  };
+  const r=await fetch('/api/barang',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json();
+  if(d.success){toast(`Produk berhasil ${id?'diupdate':'ditambahkan'}`,'success');closeModal('modal-barang');loadMaster();loadBarang();}
+  else toast(d.message,'error');
+}
+
+async function loadSettings(){
+  try{
+    const r=await fetch('/api/settings');
+    const d=await r.json();
+    if(!d.success)return;
+    const s=d.data||{};
+    document.getElementById('settings-kapasitas-global').value=s.kapasitas_global||10000;
+    document.getElementById('settings-kapasitas-per-jam-global').value=s.kapasitas_per_jam_global||250;
+    document.getElementById('settings-kapasitas-gudang-global').value=s.kapasitas_gudang_global||60000;
+  }catch(e){console.error(e);}
+}
+
+async function submitSettings(){
+  const payload={
+    kapasitas_global:document.getElementById('settings-kapasitas-global').value,
+    kapasitas_per_jam_global:document.getElementById('settings-kapasitas-per-jam-global').value,
+    kapasitas_gudang_global:document.getElementById('settings-kapasitas-gudang-global').value
+  };
+  const btn=document.getElementById('settings-save-btn');
+  btn.textContent='Menyimpan...';
+  btn.disabled=true;
+  try{
+    const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const d=await r.json();
+    if(d.success){toast('Pengaturan berhasil disimpan','success');}
+    else{toast(d.message||'Gagal menyimpan pengaturan','error');}
+  }catch(e){toast('Error menyimpan pengaturan','error');}
+  btn.textContent='Simpan Pengaturan';
+  btn.disabled=false;
+}
+
+// ================================================================
+// IMPORT
+// ================================================================
+let importFile=null;
+function handleFileSelect(input){
+  importFile=input.files[0];
+  if(importFile){
+    document.getElementById('import-filename').textContent=importFile.name+' ('+Math.round(importFile.size/1024)+' KB)';
+    document.getElementById('import-file-info').style.display='block';
+    document.getElementById('drop-zone').style.display='none';
+  }
+}
+function clearImportFile(){
+  importFile=null;
+  document.getElementById('import-file').value='';
+  document.getElementById('import-file-info').style.display='none';
+  document.getElementById('drop-zone').style.display='block';
+}
+async function doImport(){
+  if(!importFile){toast('Pilih file Excel terlebih dahulu','error');return;}
+  const tanggal=document.getElementById('import-tanggal').value;
+  if(!tanggal){toast('Pilih tanggal laporan','error');return;}
+  const formData=new FormData();
+  formData.append('file',importFile);
+  formData.append('tanggal',tanggal);
+  document.getElementById('import-btn').textContent='Mengimport...';
+  document.getElementById('import-btn').disabled=true;
+  try{
+    const r=await fetch('/api/import/daily',{method:'POST',body:formData});
+    const d=await r.json();
+    const resultDiv=document.getElementById('import-result');
+    if(d.success){
+      let html=`<div class="alert alert-success">${d.message}</div>`;
+      if(Array.isArray(d.warnings) && d.warnings.length){
+        html += d.warnings.map(w => `<div class="alert alert-warning">${w}</div>`).join('');
+      }
+      resultDiv.innerHTML=html;
+      toast(d.message,'success');
+      clearImportFile();
+    }else{
+      resultDiv.innerHTML=`<div class="alert alert-danger">${d.message}</div>`;
+      toast(d.message,'error');
+    }
+  }catch(e){
+    document.getElementById('import-result').innerHTML=`<div class="alert alert-danger">Error: ${e.message}</div>`;
+  }
+  document.getElementById('import-btn').textContent='Import Data';
+  document.getElementById('import-btn').disabled=false;
+}
+function downloadTemplate(){
+  toast('Mengunduh template...','info');
+  window.location.href='/api/template/excel';
+}
+
+// Drag & Drop
+const dz=document.getElementById('drop-zone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag-over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.classList.remove('drag-over');
+  const files=e.dataTransfer.files;
+  if(files.length){
+    const fakeInput={files};
+    handleFileSelect({files});
+  }
+});
+
+// ================================================================
+// AI ADVISOR
+// ================================================================
+async function generateAIReport(){
+  const out=document.getElementById('ai-output');
+  const risksDiv=document.getElementById('ai-risks');
+  const recoDiv=document.getElementById('ai-recommendations');
+  out.innerHTML=`<div class="ai-loading"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div><span style="margin-left:8px">Menganalisis data stok & produksi...</span></div>`;
+  risksDiv.innerHTML='<div style="color:var(--txt3);font-size:13px">Menganalisis...</div>';
+  recoDiv.innerHTML='<div style="color:var(--txt3);font-size:13px">Menganalisis...</div>';
+  try{
+    const tanggal=currentDate||today();
+    const r=await fetch(`/api/ai-report?tanggal=${tanggal}`);
+    const d=await r.json();
+    if(d.success){
+      out.innerHTML=`<div class="ai-text">${d.narrative||'Tidak ada narasi tersedia.'}</div>`;
+      if(d.top_risks&&d.top_risks.length){
+        risksDiv.innerHTML=d.top_risks.map((risk,i)=>`
+          <div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);${i===d.top_risks.length-1?'border-bottom:none':''}">
+            <div style="width:24px;height:24px;border-radius:6px;background:var(--red-bg);color:var(--red);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0">${i+1}</div>
+            <div>
+              <div style="font-size:13px;font-weight:500;color:var(--txt)">${risk.nama}</div>
+              <div style="font-size:12px;color:var(--txt3)">${risk.estimasi_habis} — Buffer: ${fmtDecimal(risk.buffer)} hari</div>
+            </div>
+            <span class="badge badge-${risk.status.toLowerCase()}" style="margin-left:auto;align-self:center">${risk.status}</span>
+          </div>
+        `).join('');
+      }
+      if(d.recommendations&&d.recommendations.length){
+        recoDiv.innerHTML=d.recommendations.map((rec,i)=>`
+          <div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);${i===d.recommendations.length-1?'border-bottom:none':''}">
+            <div style="width:24px;height:24px;border-radius:6px;background:var(--blue-bg);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex-shrink:0">${i+1}</div>
+            <div style="font-size:13px;color:var(--txt)">${rec}</div>
+          </div>
+        `).join('');
+      }
+    } else {
+      out.innerHTML=`<div style="color:var(--txt3)">${d.narrative||d.message||'Gagal memuat analisis AI'}</div>`;
+    }
+  }catch(e){
+    out.innerHTML=`<div style="color:var(--red)">Error: ${e.message}</div>`;
+  }
+}
+
+async function askAI(question){
+  const q=question||document.getElementById('ai-question').value.trim();
+  if(!q){toast('Masukkan pertanyaan','error');return;}
+  document.getElementById('ai-question').value='';
+  const out=document.getElementById('ai-output');
+  out.innerHTML=`<div class="ai-loading"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div><span style="margin-left:8px">Memproses pertanyaan: "${q}"</span></div>`;
+  try{
+    const tanggal=currentDate||today();
+    const r=await fetch('/api/ai-ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,tanggal})});
+    const d=await r.json();
+    out.innerHTML=`<div class="ai-text">${d.answer||d.message||'Tidak ada jawaban'}</div>`;
+  }catch(e){
+    out.innerHTML=`<div style="color:var(--red)">Error: ${e.message}</div>`;
+  }
+}
+
+// ================================================================
+// SALES ORDERS
+// ================================================================
+async function loadSales(){
+  try{
+    const r=await fetch('/api/sales-orders');
+    const d=await r.json();
+    if(!d.success){document.getElementById('sales-table-body').innerHTML='<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--txt3)">Gagal memuat data</td></tr>';return;}
+    const tbody=document.getElementById('sales-table-body');
+    if(!d.data.length){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--txt3)">Belum ada sales order</td></tr>';return;}
+    tbody.innerHTML=d.data.map(row=>`
+      <tr>
+        <td style="font-family:'DM Mono';font-size:12px">${row.tanggal_order}</td>
+        <td><code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-size:12px">${row.no_do||'—'}</code></td>
+        <td>${row.customer||'—'}</td>
+        <td>${row.barang_nama||'—'}</td>
+        <td class="num">${fmt(row.qty)} ${row.satuan||''}</td>
+        <td><span class="badge badge-${row.status==='pending'?'waspada':'aman'}">${row.status}</span></td>
+        <td style="color:var(--txt3);font-size:12px">${row.keterangan||'—'}</td>
+        <td><button class="btn btn-danger" style="font-size:11px;padding:4px 8px" onclick="deleteSales(${row.id})">Hapus</button></td>
+      </tr>
+    `).join('');
+  }catch(e){console.error(e);}
+}
+
+function openSalesModal(){
+  document.getElementById('sales-id').value='';
+  document.getElementById('modal-sales-title').textContent='Tambah Sales Order';
+  document.getElementById('sales-tanggal').value=currentDate||today();
+  document.getElementById('sales-no-do').value='';
+  document.getElementById('sales-customer').value='';
+  document.getElementById('sales-qty').value='';
+  document.getElementById('sales-ket').value='';
+  const sel=document.getElementById('sales-barang');
+  sel.innerHTML=barangList.map(b=>`<option value="${b.id}">${b.kode_barang} — ${b.nama}</option>`).join('');
+  document.getElementById('modal-sales').style.display='flex';
+}
+
+async function submitSales(){
+  const payload={
+    barang_id:document.getElementById('sales-barang').value,
+    qty:document.getElementById('sales-qty').value,
+    no_do:document.getElementById('sales-no-do').value,
+    customer:document.getElementById('sales-customer').value,
+    keterangan:document.getElementById('sales-ket').value,
+    tanggal_order:document.getElementById('sales-tanggal').value
+  };
+  const r=await fetch('/api/sales-orders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json();
+  if(d.success){toast('Sales order berhasil disimpan','success');closeModal('modal-sales');loadSales();}
+  else toast(d.message||'Gagal menyimpan','error');
+}
+
+async function deleteSales(id){
+  if(!confirm('Hapus sales order ini?'))return;
+  const r=await fetch(`/api/sales-orders/${id}`,{method:'DELETE'});
+  const d=await r.json();
+  if(d.success){toast('Sales order dihapus','success');loadSales();}
+  else toast(d.message,'error');
+}
+
+// ================================================================
+// PACKAGING / KEMASAN
+// ================================================================
+async function loadKemasan(){
+  try{
+    const r=await fetch('/api/kemasan');
+    const d=await r.json();
+    if(!d.success){document.getElementById('kemasan-table-body').innerHTML='<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--txt3)">Gagal memuat data</td></tr>';return;}
+    const tbody=document.getElementById('kemasan-table-body');
+    if(!d.data.length){tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--txt3)">Belum ada data kemasan</td></tr>';return;}
+    tbody.innerHTML=d.data.map(row=>`
+      <tr>
+        <td><b>${row.nama}</b></td>
+        <td>${row.satuan}</td>
+        <td class="num" style="color:${(row.stok||0)<row.min_stock?'var(--red)':'var(--green)'}">${fmt(row.stok||0)}</td>
+        <td class="num">${fmt(row.min_stock)}</td>
+        <td style="color:var(--txt3)">${row.supplier||'—'}</td>
+        <td><button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="openKemasanModal(${JSON.stringify(row).replace(/"/g,'&quot;')})">Edit</button></td>
+      </tr>
+    `).join('');
+
+    const logR=await fetch('/api/kemasan-log');
+    const logD=await logR.json();
+    const logBody=document.getElementById('kemasan-log-table-body');
+    if(logD.success&&logD.data.length){
+      logBody.innerHTML=logD.data.map(row=>`
+        <tr>
+          <td style="font-family:'DM Mono';font-size:12px">${row.tanggal}</td>
+          <td>${row.kemasan_nama}</td>
+          <td class="num"><span class="badge badge-${row.tipe==='IN'?'aman':'bahaya'}">${row.tipe}</span></td>
+          <td class="num">${fmt(row.qty)}</td>
+          <td style="color:var(--txt3)">${row.keterangan||'—'}</td>
+        </tr>
+      `).join('');
+    }else{
+      logBody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--txt3)">Belum ada log</td></tr>';
+    }
+  }catch(e){console.error(e);}
+}
+
+function openKemasanModal(data){
+  document.getElementById('modal-kemasan-title').textContent=data?'Edit Kemasan':'Tambah Kemasan';
+  document.getElementById('kemasan-id').value=data?data.id:'';
+  document.getElementById('kemasan-nama').value=data?data.nama:'';
+  document.getElementById('kemasan-satuan').value=data?data.satuan:'pcs';
+  document.getElementById('kemasan-min').value=data?data.min_stock:1000;
+  document.getElementById('kemasan-supplier').value=data?data.supplier||'':'';
+  document.getElementById('modal-kemasan').style.display='flex';
+}
+
+async function submitKemasan(){
+  const id=document.getElementById('kemasan-id').value;
+  const payload={
+    nama:document.getElementById('kemasan-nama').value,
+    satuan:document.getElementById('kemasan-satuan').value,
+    min_stock:document.getElementById('kemasan-min').value,
+    supplier:document.getElementById('kemasan-supplier').value
+  };
+  if(id)payload.id=id;
+  const r=await fetch('/api/kemasan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json();
+  if(d.success){toast('Kemasan berhasil disimpan','success');closeModal('modal-kemasan');loadKemasan();}
+  else toast(d.message,'error');
+}
+
+// ================================================================
+// AKTIVITAS LOG
+// ================================================================
+async function loadActivity(){
+  try{
+    const r=await fetch('/api/stock-log?limit=100');
+    const d=await r.json();
+    if(!d.success){document.getElementById('activity-table-body').innerHTML='<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--txt3)">Gagal memuat data</td></tr>';return;}
+    const tbody=document.getElementById('activity-table-body');
+    if(!d.data.length){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--txt3)">Belum ada aktivitas</td></tr>';return;}
+    tbody.innerHTML=d.data.map(row=>`
+      <tr>
+        <td style="font-family:'DM Mono';font-size:12px">${row.tanggal}</td>
+        <td>${row.barang_nama||'—'}</td>
+        <td><span class="badge badge-${row.tipe==='IN'?'aman':'bahaya'}">${row.tipe}</span></td>
+        <td class="num">${fmt(row.qty)} ${row.satuan||''}</td>
+        <td style="color:var(--txt3)">${row.keterangan||'—'}</td>
+      </tr>
+    `).join('');
+  }catch(e){console.error(e);}
+}
+
+function openActivityModal(){
+  document.getElementById('act-tanggal').value=currentDate||today();
+  document.getElementById('act-qty').value='';
+  document.getElementById('act-ket').value='';
+  const sel=document.getElementById('act-barang');
+  sel.innerHTML=barangList.map(b=>`<option value="${b.id}">${b.kode_barang} — ${b.nama}</option>`).join('');
+  document.getElementById('modal-activity').style.display='flex';
+}
+
+async function submitActivity(){
+  const payload={
+    barang_id:document.getElementById('act-barang').value,
+    tipe:document.getElementById('act-tipe').value,
+    qty:document.getElementById('act-qty').value,
+    tanggal:document.getElementById('act-tanggal').value,
+    keterangan:document.getElementById('act-ket').value
+  };
+  const r=await fetch('/api/stock-log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json();
+  if(d.success){toast('Aktivitas berhasil disimpan','success');closeModal('modal-activity');loadActivity();}
+  else toast(d.message,'error');
+}
+
+// ================================================================
+// MANAJEMEN USER
+// ================================================================
+async function loadUsers(){
+  try{
+    const r=await fetch('/api/users');
+    const d=await r.json();
+    if(!d.success){document.getElementById('users-table-body').innerHTML='<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--txt3)">Gagal memuat data</td></tr>';return;}
+    const tbody=document.getElementById('users-table-body');
+    if(!d.data.length){tbody.innerHTML='<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--txt3)">Belum ada user</td></tr>';return;}
+    tbody.innerHTML=d.data.map(row=>`
+      <tr>
+        <td><b>${row.username}</b></td>
+        <td><span class="chip">${row.role}</span></td>
+        <td style="color:var(--txt3);font-size:12px">${row.created_at||'—'}</td>
+        <td><button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="openUserModal(${JSON.stringify(row).replace(/"/g,'&quot;')})">Edit</button></td>
+      </tr>
+    `).join('');
+  }catch(e){console.error(e);}
+}
+
+function openUserModal(data){
+  document.getElementById('modal-user-title').textContent=data?'Edit User':'Tambah User';
+  document.getElementById('user-id').value=data?data.id:'';
+  document.getElementById('user-username').value=data?data.username:'';
+  document.getElementById('user-password').value='';
+  document.getElementById('user-role').value=data?data.role:'Admin';
+  document.getElementById('modal-user').style.display='flex';
+}
+
+async function submitUser(){
+  const id=document.getElementById('user-id').value;
+  const payload={
+    username:document.getElementById('user-username').value,
+    password:document.getElementById('user-password').value,
+    role:document.getElementById('user-role').value
+  };
+  if(id)payload.id=id;
+  const r=await fetch('/api/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d=await r.json();
+  if(d.success){toast('User berhasil disimpan','success');closeModal('modal-user');loadUsers();}
+  else toast(d.message,'error');
+}
+
+// ================================================================
+// PDF REPORT — LAPORAN PRODUKSI HARIAN
+// ================================================================
+async function exportProductionPDF(){
+  try{
+    toast('Menyiapkan laporan...','info');
+    const tanggal=currentDate||today();
+    const r=await fetch(`/api/report?tanggal=${tanggal}`);
+    const d=await r.json();
+    if(!d.success||!d.data){toast('Gagal memuat data','error');return;}
+
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const pageW=210;
+    const pageH=297;
+
+    // Header
+    doc.setFillColor(37,99,235);
+    doc.rect(0,0,pageW,40,'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(18);
+    doc.setFont('helvetica','bold');
+    doc.text('LAPORAN PRODUKSI HARIAN',pageW/2,20,{align:'center'});
+    doc.setFontSize(11);
+    doc.setFont('helvetica','normal');
+    const label=new Date(tanggal+'T00:00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    doc.text(label,pageW/2,32,{align:'center'});
+
+    // Info section
+    let y=50;
+    doc.setTextColor(26,29,35);
+    doc.setFontSize(10);
+    doc.setFont('helvetica','bold');
+    doc.text('RINGKASAN',14,y); y+=7;
+    doc.setFont('helvetica','normal');
+
+    const kpi=d.kpi;
+    const totalProd=d.data.reduce((s,r)=>s+(r.produksi_kemarin||0),0);
+    const totalKeluar=d.data.reduce((s,r)=>s+(r.pengeluaran_kemarin||0),0);
+    const critical=d.data.filter(r=>r.status==='BAHAYA').length;
+    const warning=d.data.filter(r=>r.status==='WASPADA').length;
+
+    doc.text(`Total Stok Berjalan: ${fmt(kpi.total_stok_berjalan)} unit  |  Produksi Kemarin: ${fmt(totalProd)}  |  Keluar Kemarin: ${fmt(totalKeluar)}`,14,y); y+=7;
+    doc.text(`Order Masuk Kemarin: ${fmt(kpi.total_order_kemarin)}  |  Produk Kritis: ${critical} Bahaya, ${warning} Waspada`,14,y); y+=12;
+
+    // Production Recommendation Table
+    doc.setFontSize(12);
+    doc.setFont('helvetica','bold');
+    doc.text('REKOMENDASI PRODUKSI — PRIORITAS',14,y); y+=8;
+
+    const priorityData=d.data
+      .filter(r=>r.status!=='AMAN'||r.recommendation>0)
+      .sort((a,b)=>b.recommendation-a.recommendation)
+      .map(r=>[
+        r.kode_barang,
+        r.nama,
+        fmt(r.stok_berjalan),
+        r.buffer.toFixed(1)+' hr',
+        r.status,
+        fmt(r.recommendation)
+      ]);
+
+    if(priorityData.length){
+      doc.autoTable({
+        head:[[
+          {content:'Kode',halign:'center'},
+          {content:'Produk',halign:'left'},
+          {content:'Stok',halign:'center'},
+          {content:'Buffer',halign:'center'},
+          {content:'Status',halign:'center'},
+          {content:'Rekom. Produksi',halign:'center'}
+        ]],
+        body:priorityData,
+        startY:y,
+        theme:'grid',
+        headStyles:{fillColor:[37,99,235],textColor:[255,255,255],fontSize:9,halign:'center'},
+        bodyStyles:{fontSize:9},
+        columnStyles:{
+          0:{cellWidth:18,halign:'center'},
+          1:{cellWidth:52},
+          2:{cellWidth:22,halign:'center'},
+          3:{cellWidth:20,halign:'center'},
+          4:{cellWidth:22,halign:'center'},
+          5:{cellWidth:30,halign:'center'}
+        },
+        didParseCell:function(data){
+          if(data.section==='body'&&data.column.index===4){
+            if(data.cell.raw==='BAHAYA'){data.cell.styles.fillColor=[254,242,242];data.cell.styles.textColor=[220,38,38];}
+            else if(data.cell.raw==='WASPADA'){data.cell.styles.fillColor=[255,251,235];data.cell.styles.textColor=[217,119,6];}
+            else{data.cell.styles.fillColor=[240,253,244];data.cell.styles.textColor=[22,163,74];}
+          }
+        }
+      });
+      y=doc.lastAutoTable.finalY+10;
+    }else{
+      y+=7;
+      doc.setFont('helvetica','normal');
+      doc.text('Tidak ada produk yang memerlukan produksi segera.',14,y);
+      y+=10;
+    }
+
+    // Full Stock Table
+    doc.setFontSize(12);
+    doc.setFont('helvetica','bold');
+    doc.text('DETAIL STOK SELURUH PRODUK',14,y); y+=8;
+
+    const allData=d.data.map(r=>[
+      r.kode_barang,
+      r.nama,
+      r.jenis,
+      fmt(r.stok_pagi),
+      fmt(r.produksi_kemarin),
+      fmt(r.pengeluaran_kemarin),
+      fmt(r.stok_berjalan),
+      r.buffer.toFixed(1),
+      fmt(r.order_kemarin),
+      fmt(r.recommendation),
+      r.status
+    ]);
+
+    doc.autoTable({
+      head:[[
+        {content:'Kode',halign:'center'},
+        {content:'Produk',halign:'left'},
+        {content:'Jenis',halign:'center'},
+        {content:'Stok Pagi',halign:'center'},
+        {content:'Prod.',halign:'center'},
+        {content:'Keluar',halign:'center'},
+        {content:'Stok Jalan',halign:'center'},
+        {content:'Buffer',halign:'center'},
+        {content:'Order',halign:'center'},
+        {content:'Rekom.',halign:'center'},
+        {content:'Status',halign:'center'}
+      ]],
+      body:allData,
+      startY:y,
+      theme:'grid',
+      headStyles:{fillColor:[37,99,235],textColor:[255,255,255],fontSize:8,halign:'center'},
+      bodyStyles:{fontSize:8},
+      styles:{fontSize:8},
+      didParseCell:function(data){
+        if(data.section==='body'&&data.column.index===10){
+          if(data.cell.raw==='BAHAYA'){data.cell.styles.fillColor=[254,242,242];data.cell.styles.textColor=[220,38,38];}
+          else if(data.cell.raw==='WASPADA'){data.cell.styles.fillColor=[255,251,235];data.cell.styles.textColor=[217,119,6];}
+          else{data.cell.styles.fillColor=[240,253,244];data.cell.styles.textColor=[22,163,74];}
+        }
+      }
+    });
+    y=doc.lastAutoTable.finalY+10;
+
+    // Footer
+    if(y>pageH-30){
+      doc.addPage();
+      y=20;
+    }
+    doc.setFillColor(245,247,250);
+    doc.rect(0,pageH-25,pageW,25,'F');
+    doc.setFontSize(9);
+    doc.setFont('helvetica','normal');
+    doc.setTextColor(122,130,148);
+    doc.text(`Laporan digenerate: ${new Date().toLocaleString('id-ID')}  |  Smart Factory OS`,pageW/2,pageH-12,{align:'center'});
+    doc.text('Credit: Rudi Philipus @ Broco',pageW/2,pageH-6,{align:'center'});
+
+    doc.save(`Laporan_Produksi_${tanggal}.pdf`);
+    toast('Laporan PDF berhasil di-download','success');
+  }catch(e){
+    toast('Gagal membuat PDF: '+e.message,'error');
+    console.error(e);
+  }
+}
+</script>
+</body>
+</html>
